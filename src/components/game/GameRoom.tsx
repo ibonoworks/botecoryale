@@ -265,7 +265,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
             <div className="space-y-2">
               <label className="text-xs text-gold/60 uppercase font-cinzel">Animal que você vai declarar:</label>
               <select 
-                value={declaredCard?.id} 
+                value={declaredCard?.id || ''} 
                 onChange={(e) => setDeclaredCard(ANIMALS.find(a => a.id === e.target.value) || null)}
                 className="w-full bg-ember/50 border border-gold/30 text-gold rounded-md p-3 font-cinzel outline-none focus:ring-1 focus:ring-gold"
               >
