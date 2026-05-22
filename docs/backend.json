@@ -1,0 +1,47 @@
+
+{
+  "entities": {
+    "GameSession": {
+      "title": "Sessão de Jogo",
+      "description": "Estado completo de uma mesa de Trapaça & Sabor",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["LOBBY", "ACTIVE", "FINISHED"] },
+        "phase": { "type": "string", "enum": ["DRAW", "PLAY", "CHALLENGE", "REVEAL", "END"] },
+        "turnPlayerId": { "type": "string" },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": { "type": "string" },
+              "name": { "type": "string" },
+              "vitality": { "type": "number" },
+              "handCount": { "type": "number" }
+            }
+          }
+        },
+        "deckCount": { "type": "number" },
+        "lastAction": {
+          "type": "object",
+          "properties": {
+            "playerId": { "type": "string" },
+            "causo": { "type": "string" },
+            "declaredAnimalId": { "type": "string" },
+            "actualAnimalId": { "type": "string" }
+          }
+        }
+      },
+      "required": ["status", "phase", "players"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous", "google"]
+  },
+  "firestore": {
+    "/sessions/{sessionId}": {
+      "schema": "GameSession",
+      "description": "Documento que sincroniza o estado da mesa entre os jogadores."
+    }
+  }
+}
