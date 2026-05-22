@@ -12,7 +12,7 @@ import { generateCauso } from '@/ai/flows/causo-ai-assistant-flow';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useFirestore, useDoc, useUser } from '@/firebase';
-import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import {
@@ -23,14 +23,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
-type GamePhase = 'LOBBY' | 'DRAW' | 'PLAY' | 'CHALLENGE' | 'REVEAL' | 'END';
+interface GameRoomProps {
+  sessionId: string;
+}
 
-export const GameRoom = () => {
+export const GameRoom = ({ sessionId }: GameRoomProps) => {
   const { user } = useUser();
   const db = useFirestore();
-  
-  // ID de sessão fixo para teste, em produção viria de um ID único na URL
-  const sessionId = "mesa-boteco-01";
   
   const sessionRef = useMemo(() => {
     if (!db) return null;
@@ -56,26 +55,41 @@ export const GameRoom = () => {
     }
   }, [myHand.length]);
 
-  // Criar sessão se não existir
+  // Lógica de entrada na mesa
   useEffect(() => {
-    if (db && sessionRef && !session) {
-      setDoc(sessionRef, {
-        status: 'ACTIVE',
-        phase: 'DRAW',
-        players: [
-          { uid: user?.uid || 'player1', name: 'Você', vitality: 2, handCount: 2 },
-          { uid: 'oponente', name: 'Zé do Copo', vitality: 2, handCount: 2 }
-        ],
-        deckCount: 60,
-        lastAction: null,
-        turnPlayerId: user?.uid || 'player1'
-      }).catch(async (e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: sessionRef.path,
-          operation: 'create',
-          requestResourceData: { status: 'ACTIVE' }
-        }));
-      });
+    if (db && sessionRef && user) {
+      if (!session) {
+        // Criar nova sessão se não existir
+        setDoc(sessionRef, {
+          status: 'ACTIVE',
+          phase: 'DRAW',
+          players: [
+            { uid: user.uid, name: 'Dono da Mesa', vitality: 2, handCount: 2 }
+          ],
+          deckCount: 60,
+          lastAction: null,
+          turnPlayerId: user.uid
+        }).catch(async (e) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: sessionRef.path,
+            operation: 'create',
+            requestResourceData: { status: 'ACTIVE' }
+          }));
+        });
+      } else {
+        // Verificar se eu já estou na mesa, senão entrar
+        const isAlreadyIn = session.players?.some((p: any) => p.uid === user.uid);
+        if (!isAlreadyIn && session.players?.length < 10) {
+          updateDoc(sessionRef, {
+            players: arrayUnion({ 
+              uid: user.uid, 
+              name: `Cliente #${session.players.length + 1}`, 
+              vitality: 2, 
+              handCount: 2 
+            })
+          });
+        }
+      }
     }
   }, [db, sessionRef, session, user]);
 
@@ -98,7 +112,7 @@ export const GameRoom = () => {
   };
 
   const playCard = async () => {
-    if (!sessionRef || !selectedCard || !declaredCard) return;
+    if (!sessionRef || !selectedCard || !declaredCard || !user) return;
     
     setIsCausoLoading(true);
     const isBluffing = declaredCard.id !== selectedCard.id;
@@ -115,7 +129,7 @@ export const GameRoom = () => {
     updateDoc(sessionRef, {
       phase: 'CHALLENGE',
       lastAction: {
-        playerId: user?.uid || 'player1',
+        playerId: user.uid,
         causo: result.causo,
         declaredAnimalId: declaredCard.id,
         actualAnimalId: selectedCard.id
@@ -143,14 +157,20 @@ export const GameRoom = () => {
       toast({ title: "SAÚDE! A habilidade é executada." });
     }
     
+    // Simples lógica de troca de turno (alternando entre os 2 primeiros players para exemplo)
+    const nextPlayer = session.players.find((p: any) => p.uid !== session.lastAction.playerId)?.uid || user?.uid;
+
     updateDoc(sessionRef, { 
       phase: 'DRAW', 
-      lastAction: null 
+      lastAction: null,
+      turnPlayerId: nextPlayer
     });
   };
 
   const currentPhase = session?.phase || 'LOBBY';
-  const isMyTurn = session?.turnPlayerId === user?.uid || !session?.turnPlayerId;
+  const isMyTurn = session?.turnPlayerId === user?.uid;
+  const myPlayerInfo = session?.players?.find((p: any) => p.uid === user?.uid);
+  const opponents = session?.players?.filter((p: any) => p.uid !== user?.uid) || [];
 
   return (
     <div className="min-h-screen boteco-gradient p-4 flex flex-col gap-4">
@@ -168,8 +188,14 @@ export const GameRoom = () => {
 
       {/* Play Area */}
       <div className="flex-1 relative flex items-center justify-center">
-        <div className="absolute top-0 w-full flex justify-center">
-          <VitalityMeter level={session?.players?.[1]?.vitality ?? 2} playerName={session?.players?.[1]?.name ?? "OPONENTE"} />
+        {/* Oponentes no topo */}
+        <div className="absolute top-0 w-full flex justify-center gap-8">
+          {opponents.map((opp: any) => (
+            <VitalityMeter key={opp.uid} level={opp.vitality} playerName={opp.name} />
+          ))}
+          {opponents.length === 0 && (
+            <div className="text-gold/40 font-cinzel text-xs animate-pulse">Aguardando parceiros de copo...</div>
+          )}
         </div>
 
         <div className="relative">
@@ -179,6 +205,7 @@ export const GameRoom = () => {
                 <GameCard card={ANIMALS.find(a => a.id === session.lastAction?.declaredAnimalId)!} isFaceDown />
                 <div className="mt-4 p-2 bg-black/40 rounded-lg border border-gold/10">
                   <p className="text-gold italic text-xs">"{session.lastAction?.causo}"</p>
+                  <p className="text-[8px] text-white/50 mt-1 uppercase">Dito por {session.players?.find((p:any) => p.uid === session.lastAction?.playerId)?.name}</p>
                 </div>
               </div>
             ) : (
@@ -196,17 +223,23 @@ export const GameRoom = () => {
       </div>
 
       {/* Player Hand & Controls */}
-      <Card className="bg-ember/90 border-t-4 border-gold/50 rounded-t-3xl shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+      <Card className={cn(
+        "bg-ember/90 border-t-4 rounded-t-3xl shadow-[0_-10px_30px_rgba(0,0,0,0.5)] transition-colors",
+        isMyTurn ? "border-gold/50" : "border-muted/20 opacity-90"
+      )}>
         <CardContent className="p-6">
           <div className="flex justify-between items-center mb-6">
-            <VitalityMeter level={session?.players?.[0]?.vitality ?? 2} playerName="VOCÊ" isCurrentPlayer />
-            <Button 
-              disabled={currentPhase !== 'DRAW' || myHand.length >= 3} 
-              onClick={handleDraw} 
-              className="bg-terra hover:bg-terra/90 text-white font-headline px-8 py-6 text-lg"
-            >
-              COMPRAR
-            </Button>
+            <VitalityMeter level={myPlayerInfo?.vitality ?? 2} playerName="VOCÊ" isCurrentPlayer />
+            <div className="flex flex-col items-center gap-1">
+              {isMyTurn && <span className="text-[10px] text-gold animate-bounce font-headline uppercase">Sua Vez!</span>}
+              <Button 
+                disabled={!isMyTurn || currentPhase !== 'DRAW' || myHand.length >= 3} 
+                onClick={handleDraw} 
+                className="bg-terra hover:bg-terra/90 text-white font-headline px-8 py-6 text-lg"
+              >
+                COMPRAR
+              </Button>
+            </div>
           </div>
 
           <div className="flex justify-center gap-4 h-64 overflow-x-auto pb-2 scrollbar-hide">
@@ -214,8 +247,8 @@ export const GameRoom = () => {
               <GameCard 
                 key={`${card.id}-${idx}`} 
                 card={card} 
-                onClick={() => currentPhase === 'PLAY' && startPlay(card)}
-                className={cn(currentPhase !== 'PLAY' && "opacity-50 grayscale-[0.5] hover:scale-100 cursor-not-allowed")}
+                onClick={() => isMyTurn && currentPhase === 'PLAY' && startPlay(card)}
+                className={cn((!isMyTurn || currentPhase !== 'PLAY') && "opacity-50 grayscale-[0.5] hover:scale-100 cursor-not-allowed")}
               />
             ))}
           </div>

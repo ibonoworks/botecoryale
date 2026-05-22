@@ -1,13 +1,30 @@
 
+'use client';
+
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { BookOpen } from 'lucide-react';
 
 export default function Home() {
+  const router = useRouter();
+  const [roomCode, setRoomCode] = useState('');
   const bgImage = PlaceHolderImages.find(img => img.id === 'boteco-bg')?.imageUrl;
+
+  const createRoom = () => {
+    const newCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+    router.push(`/play?session=${newCode}`);
+  };
+
+  const joinRoom = () => {
+    if (roomCode.trim()) {
+      router.push(`/play?session=${roomCode.toUpperCase()}`);
+    }
+  };
 
   return (
     <main className="relative min-h-screen overflow-hidden">
@@ -37,25 +54,33 @@ export default function Home() {
             <CardContent className="p-8 flex flex-col gap-4">
               <h2 className="text-gold font-headline text-xl">NOVA MESA</h2>
               <p className="text-xs text-foreground/70 font-body">Crie um boteco privado para seus parceiros de copo.</p>
-              <Input placeholder="NOME DO BOTECO" className="bg-transparent border-gold/20 text-gold font-cinzel" />
-              <Link href="/play" className="w-full">
-                <Button className="w-full bg-terra hover:bg-terra/90 text-white font-headline text-lg py-6">
-                  ABRIR CONTA
-                </Button>
-              </Link>
+              <Button 
+                onClick={createRoom}
+                className="w-full bg-terra hover:bg-terra/90 text-white font-headline text-lg py-6"
+              >
+                ABRIR CONTA
+              </Button>
             </CardContent>
           </Card>
 
           <Card className="bg-ember/40 border-gold/30 backdrop-blur-md hover:bg-ember/60 transition-colors">
             <CardContent className="p-8 flex flex-col gap-4">
               <h2 className="text-gold font-headline text-xl">ENTRAR NA RODA</h2>
-              <p className="text-xs text-foreground/70 font-body">Já tem um convite? Digite o código da mesa.</p>
-              <Input placeholder="CÓDIGO #0000" className="bg-transparent border-gold/20 text-gold font-cinzel" />
-              <Link href="/play" className="w-full">
-                <Button variant="outline" className="w-full border-gold text-gold hover:bg-gold hover:text-ember font-headline text-lg py-6">
-                  SENTAR À MESA
-                </Button>
-              </Link>
+              <p className="text-xs text-foreground/70 font-body">Digite o código da mesa para se juntar aos amigos.</p>
+              <Input 
+                value={roomCode}
+                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                placeholder="CÓDIGO Ex: AB123" 
+                className="bg-transparent border-gold/20 text-gold font-cinzel text-center uppercase" 
+              />
+              <Button 
+                variant="outline" 
+                onClick={joinRoom}
+                disabled={!roomCode}
+                className="w-full border-gold text-gold hover:bg-gold hover:text-ember font-headline text-lg py-6"
+              >
+                SENTAR À MESA
+              </Button>
             </CardContent>
           </Card>
         </div>
