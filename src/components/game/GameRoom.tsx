@@ -27,12 +27,10 @@ export const GameRoom = () => {
   const [phase, setPhase] = useState<GamePhase>('PLAY');
   const [myHand, setMyHand] = useState<AnimalCard[]>([]);
   const [deckCount, setDeckCount] = useState(60);
-  const [discardPile, setDiscardPile] = useState<AnimalCard[]>([]);
   const [turn, setTurn] = useState(0);
   const [players, setPlayers] = useState([
     { id: 'me', name: 'Você (Mestre)', vitality: 2, cards: 2 },
     { id: 'p2', name: 'Zé do Copo', vitality: 2, cards: 2 },
-    { id: 'p3', name: 'Capi da Silva', vitality: 1, cards: 1 },
   ]);
   const [selectedCard, setSelectedCard] = useState<AnimalCard | null>(null);
   const [declaredCard, setDeclaredCard] = useState<AnimalCard | null>(null);
@@ -88,7 +86,6 @@ export const GameRoom = () => {
   };
 
   const handleTrapaca = () => {
-    // Simulate trapaca check
     const isActuallyBluffing = declaredCard?.id !== selectedCard?.id;
     if (isActuallyBluffing) {
       toast({
@@ -102,6 +99,7 @@ export const GameRoom = () => {
         title: "ACUSAÇÃO ERRADA",
         description: "Você estava falando a verdade! O acusador perde 1 vitalidade.",
       });
+      setPlayers(prev => prev.map(p => p.id === 'p2' ? { ...p, vitality: p.vitality - 1 } : p));
     }
     setPhase('DRAW');
   };
@@ -112,7 +110,7 @@ export const GameRoom = () => {
       <div className="flex justify-between items-center bg-ember/80 border-b border-gold/20 p-3 rounded-lg backdrop-blur-sm">
         <div className="flex flex-col">
           <h1 className="text-gold font-headline text-xl">TRAPAÇA & SABOR</h1>
-          <span className="text-[10px] text-terra tracking-widest font-cinzel">MESA #402 - BOTECO DA VILA</span>
+          <span className="text-[10px] text-terra tracking-widest font-cinzel">DUELO DE BOTECO</span>
         </div>
         <div className="flex gap-4">
           <Badge variant="outline" className="border-gold/30 text-gold">DECK: {deckCount}</Badge>
@@ -124,10 +122,10 @@ export const GameRoom = () => {
 
       {/* Table Area */}
       <div className="flex-1 relative flex items-center justify-center">
-        {/* Opponents */}
-        <div className="absolute top-0 w-full flex justify-around">
+        {/* Opponent */}
+        <div className="absolute top-0 w-full flex justify-center">
           {players.filter(p => p.id !== 'me').map(p => (
-            <div key={p.id} className="scale-75">
+            <div key={p.id} className="scale-90">
               <VitalityMeter level={p.vitality} playerName={p.name} />
             </div>
           ))}
@@ -146,12 +144,20 @@ export const GameRoom = () => {
           </div>
           
           {phase === 'CHALLENGE' && (
-            <Button 
-              onClick={handleTrapaca}
-              className="absolute -bottom-12 left-1/2 -translate-x-1/2 bg-destructive hover:bg-destructive/90 text-white font-headline px-8 py-6 rounded-full shadow-[0_0_20px_rgba(255,0,0,0.5)] animate-bounce"
-            >
-              TRAPAÇA!
-            </Button>
+            <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 flex gap-4">
+              <Button 
+                onClick={handleTrapaca}
+                className="bg-destructive hover:bg-destructive/90 text-white font-headline px-8 py-6 rounded-full shadow-[0_0_20px_rgba(255,0,0,0.5)]"
+              >
+                TRAPAÇA!
+              </Button>
+              <Button 
+                onClick={() => setPhase('DRAW')}
+                className="bg-green-700 hover:bg-green-600 text-white font-headline px-8 py-6 rounded-full"
+              >
+                SAÚDE!
+              </Button>
+            </div>
           )}
         </div>
       </div>

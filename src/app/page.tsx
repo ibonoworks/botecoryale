@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { BookOpen } from 'lucide-react';
 
 export default function Home() {
   const bgImage = PlaceHolderImages.find(img => img.id === 'boteco-bg')?.imageUrl;
@@ -31,7 +32,7 @@ export default function Home() {
           "No boteco da Brasiliano, todo animal tem um Causo pra contar e uma carta pra esconder."
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-lg">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-lg mb-8">
           <Card className="bg-ember/40 border-gold/30 backdrop-blur-md hover:bg-ember/60 transition-colors">
             <CardContent className="p-8 flex flex-col gap-4">
               <h2 className="text-gold font-headline text-xl">NOVA MESA</h2>
@@ -58,6 +59,13 @@ export default function Home() {
             </CardContent>
           </Card>
         </div>
+
+        <Link href="/regras">
+          <Button variant="ghost" className="text-gold hover:text-white flex gap-2 font-cinzel uppercase tracking-widest text-xs">
+            <BookOpen className="w-4 h-4" />
+            Como Jogar (2-10 Jogadores)
+          </Button>
+        </Link>
 
         <div className="mt-16 flex gap-8 text-gold/40 font-cinzel text-[10px] tracking-widest uppercase">
           <span>2–10 JOGADORES</span>
