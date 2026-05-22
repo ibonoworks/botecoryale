@@ -13,7 +13,7 @@ import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useFirestore, useDoc, useUser } from '@/firebase';
 import { doc, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { Copy, Share2, Beer } from 'lucide-react';
+import { Copy, Share2, Beer, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -101,12 +101,11 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
   };
 
   const copyRoomLink = () => {
-    // Pega a URL atual que já contém o ?session=...
     const url = window.location.href;
     navigator.clipboard.writeText(url);
     toast({
       title: "Link da Mesa Copiado!",
-      description: "Abra este link em outro perfil ou aba para testar o multiplayer.",
+      description: "Mande para seu amigo entrar no jogo.",
     });
   };
 
@@ -131,22 +130,38 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
     });
   };
 
-  const resolveChallenge = (isTrapaca: boolean) => {
-    if (!sessionRef || !session?.lastAction) return;
-    const isActuallyBluffing = session.lastAction.declaredAnimalId !== session.lastAction.actualAnimalId;
+  const resolveChallenge = async (isTrapaca: boolean) => {
+    if (!sessionRef || !session?.lastAction || !user) return;
     
-    // Simples alternância de turno para 2 jogadores
-    const nextPlayer = session.players.find((p: any) => p.uid !== session.lastAction.playerId)?.uid || user?.uid;
+    const action = session.lastAction;
+    const isActuallyBluffing = action.declaredAnimalId !== action.actualAnimalId;
+    
+    let loserId = '';
+    if (isTrapaca) {
+      // Se eu desafiei e ele mentiu, ele perde. Se eu desafiei e ele falou a verdade, eu perco.
+      loserId = isActuallyBluffing ? action.playerId : user.uid;
+    }
 
-    updateDoc(sessionRef, { 
+    const updatedPlayers = session.players.map((p: any) => {
+      if (p.uid === loserId) {
+        return { ...p, vitality: Math.max(0, p.vitality - 1) };
+      }
+      return p;
+    });
+
+    const nextPlayer = session.players.find((p: any) => p.uid !== action.playerId)?.uid || user.uid;
+
+    await updateDoc(sessionRef, { 
+      players: updatedPlayers,
       phase: 'DRAW', 
       lastAction: null,
       turnPlayerId: nextPlayer
     });
 
     toast({
-      title: isTrapaca ? "DESAFIO LANÇADO!" : "SAÚDE!",
-      description: isActuallyBluffing && isTrapaca ? "O blefe foi pego!" : "A vida segue no boteco.",
+      title: isTrapaca ? (isActuallyBluffing ? "BLEFE PEGO!" : "TIRO NO PÉ!") : "SAÚDE!",
+      description: isTrapaca ? (isActuallyBluffing ? "O mentiroso perdeu vitalidade." : "Você desafiou a verdade e perdeu vitalidade.") : "A história foi aceita.",
+      variant: isTrapaca && !isActuallyBluffing ? "destructive" : "default"
     });
   };
 
@@ -171,7 +186,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
           </div>
         </div>
         <div className="flex gap-4 items-center">
-          <Badge variant="outline" className="border-gold/30 text-gold hidden sm:flex">DECK: {session?.deckCount || 0}</Badge>
+          <Badge variant="outline" className="border-gold/30 text-gold hidden sm:flex">BARALHO: {session?.deckCount || 0}</Badge>
           <Badge className="bg-terra text-white font-headline">{currentPhase}</Badge>
         </div>
       </div>
@@ -185,9 +200,9 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
           {opponents.length === 0 && (
             <Card className="bg-black/40 border-gold/20 p-6 text-center max-w-xs">
               <Beer className="mx-auto text-gold mb-2 h-8 w-8 animate-bounce" />
-              <p className="text-gold font-cinzel text-sm mb-4">Esperando alguém sentar à mesa...</p>
+              <p className="text-gold font-cinzel text-sm mb-4">Esperando parceiros de copo...</p>
               <Button onClick={copyRoomLink} variant="outline" className="border-gold text-gold text-xs w-full">
-                <Share2 className="h-3 w-3 mr-2" /> CONVIDAR AMIGO
+                <Share2 className="h-3 w-3 mr-2" /> CONVIDAR
               </Button>
             </Card>
           )}
@@ -198,7 +213,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
             {currentPhase === 'CHALLENGE' ? (
               <div className="text-center p-4 animate-card-slam">
                 <GameCard card={ANIMALS.find(a => a.id === session.lastAction?.declaredAnimalId)!} isFaceDown />
-                <div className="mt-4 p-2 bg-black/60 rounded-lg border border-gold/10">
+                <div className="mt-4 p-3 bg-black/80 rounded-lg border border-gold/20 shadow-xl">
                   <p className="text-gold italic text-xs leading-tight">"{session.lastAction?.causo}"</p>
                 </div>
               </div>
@@ -208,9 +223,9 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
           </div>
           
           {currentPhase === 'CHALLENGE' && !isMyTurn && (
-            <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 flex gap-4 w-full justify-center">
-              <Button onClick={() => resolveChallenge(true)} className="bg-destructive text-white font-headline px-6 py-4 rounded-full shadow-2xl">TRAPAÇA!</Button>
-              <Button onClick={() => resolveChallenge(false)} className="bg-green-700 text-white font-headline px-6 py-4 rounded-full shadow-2xl">SAÚDE!</Button>
+            <div className="absolute -bottom-20 left-1/2 -translate-x-1/2 flex gap-4 w-full justify-center">
+              <Button onClick={() => resolveChallenge(true)} className="bg-destructive hover:bg-destructive/90 text-white font-headline px-8 py-6 rounded-full shadow-2xl transition-transform hover:scale-110">TRAPAÇA!</Button>
+              <Button onClick={() => resolveChallenge(false)} className="bg-green-700 hover:bg-green-600 text-white font-headline px-8 py-6 rounded-full shadow-2xl transition-transform hover:scale-110">SAÚDE!</Button>
             </div>
           )}
         </div>
@@ -218,7 +233,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
 
       {/* Player Area */}
       <Card className={cn(
-        "bg-ember/95 border-t-4 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.8)]",
+        "bg-ember/95 border-t-4 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.8)] transition-colors duration-500",
         isMyTurn ? "border-gold/60" : "border-muted/20"
       )}>
         <CardContent className="p-6">
@@ -229,7 +244,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
               <Button 
                 disabled={!isMyTurn || currentPhase !== 'DRAW' || myHand.length >= 3} 
                 onClick={handleDraw} 
-                className="bg-terra hover:bg-terra/90 text-white font-headline px-10 py-6"
+                className="bg-terra hover:bg-terra/90 text-white font-headline px-10 py-6 text-lg shadow-lg"
               >
                 COMPRAR
               </Button>
@@ -242,7 +257,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
                 key={`${card.id}-${idx}`} 
                 card={card} 
                 onClick={() => isMyTurn && currentPhase === 'PLAY' && startPlay(card)}
-                className={cn((!isMyTurn || currentPhase !== 'PLAY') && "opacity-40 grayscale hover:scale-100")}
+                className={cn((!isMyTurn || currentPhase !== 'PLAY') && "opacity-40 grayscale hover:scale-100 cursor-not-allowed")}
               />
             ))}
           </div>
@@ -251,28 +266,41 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
 
       {/* Dialog Causo */}
       <Dialog open={showCausoDialog} onOpenChange={setShowCausoDialog}>
-        <DialogContent className="bg-ember border-gold">
+        <DialogContent className="bg-ember border-gold border-2">
           <DialogHeader>
-            <DialogTitle className="text-gold font-headline text-center text-xl">O QUE VOCÊ VAI DIZER?</DialogTitle>
+            <DialogTitle className="text-gold font-headline text-center text-2xl">O QUE VOCÊ VAI DIZER?</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-4 py-4">
+            <p className="text-xs text-center font-cinzel text-foreground/60">Escolha qual animal você vai declarar para a mesa.</p>
             <select 
               value={declaredCard?.id || ''} 
               onChange={(e) => setDeclaredCard(ANIMALS.find(a => a.id === e.target.value) || null)}
-              className="w-full bg-black/40 border border-gold/30 text-gold rounded-md p-3 font-cinzel"
+              className="w-full bg-black/40 border border-gold/30 text-gold rounded-md p-4 font-cinzel focus:ring-2 focus:ring-gold/50 outline-none"
             >
-              {ANIMALS.map(a => <option key={a.id} value={a.id}>{a.glyph} {a.name}</option>)}
+              {ANIMALS.map(a => <option key={a.id} value={a.id}>{a.glyph} {a.name} (Nível {a.level})</option>)}
             </select>
-            <div className="p-4 bg-black/20 rounded-lg border border-gold/5 flex justify-between items-center">
-              <span className="text-xs font-cinzel">Sua carta: <span className="text-gold uppercase">{selectedCard?.name}</span></span>
-              <Badge variant="outline" className={cn(declaredCard?.id === selectedCard?.id ? "text-green-500 border-green-500" : "text-red-500 border-red-500")}>
+            <div className="p-4 bg-black/20 rounded-lg border border-gold/10 flex justify-between items-center">
+              <span className="text-xs font-cinzel">Sua carta real: <span className="text-gold font-bold uppercase">{selectedCard?.name}</span></span>
+              <Badge variant="outline" className={cn(
+                "h-6 px-3",
+                declaredCard?.id === selectedCard?.id ? "text-green-500 border-green-500" : "text-red-500 border-red-500"
+              )}>
                 {declaredCard?.id === selectedCard?.id ? "HONESTO" : "BLEFE"}
               </Badge>
             </div>
           </div>
           <DialogFooter>
-            <Button className="bg-terra text-white font-headline w-full" onClick={playCard} disabled={isCausoLoading}>
-              {isCausoLoading ? "INSPIRANDO..." : "CONTAR CAUSO"}
+            <Button 
+              className="bg-terra hover:bg-terra/90 text-white font-headline w-full py-6 text-xl" 
+              onClick={playCard} 
+              disabled={isCausoLoading}
+            >
+              {isCausoLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  INSPIRANDO O CAUSO...
+                </>
+              ) : "CONTAR CAUSO"}
             </Button>
           </DialogFooter>
         </DialogContent>
