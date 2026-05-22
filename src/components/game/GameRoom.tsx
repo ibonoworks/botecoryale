@@ -69,7 +69,8 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
           deckCount: 60,
           lastAction: null,
           turnPlayerId: user.uid
-        }).catch(async (e) => {
+        }).catch((e) => {
+          console.error(e);
           errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: sessionRef.path,
             operation: 'create',
