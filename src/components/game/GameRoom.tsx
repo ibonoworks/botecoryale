@@ -15,6 +15,7 @@ import { useFirestore, useDoc, useUser } from '@/firebase';
 import { doc, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Copy, Share2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -112,6 +113,15 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
     setShowCausoDialog(true);
   };
 
+  const copyRoomLink = () => {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url);
+    toast({
+      title: "Link Copiado!",
+      description: "Mande para um amigo e peça para ele abrir em uma ABA ANÔNIMA.",
+    });
+  };
+
   const playCard = async () => {
     if (!sessionRef || !selectedCard || !declaredCard || !user) return;
     
@@ -179,10 +189,20 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
       <div className="flex justify-between items-center bg-ember/80 border-b border-gold/20 p-3 rounded-lg backdrop-blur-sm">
         <div className="flex flex-col">
           <h1 className="text-gold font-headline text-xl">TRAPAÇA & SABOR</h1>
-          <span className="text-[10px] text-terra tracking-widest font-cinzel">MESA: {sessionId}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-terra tracking-widest font-cinzel">MESA: {sessionId}</span>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-4 w-4 text-gold/50 hover:text-gold" 
+              onClick={copyRoomLink}
+            >
+              <Copy className="h-3 w-3" />
+            </Button>
+          </div>
         </div>
         <div className="flex gap-4">
-          <Badge variant="outline" className="border-gold/30 text-gold">DECK: {session?.deckCount || 0}</Badge>
+          <Badge variant="outline" className="border-gold/30 text-gold hidden sm:flex">DECK: {session?.deckCount || 0}</Badge>
           <Badge className="bg-terra text-white font-headline">{currentPhase}</Badge>
         </div>
       </div>
@@ -195,7 +215,17 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
             <VitalityMeter key={opp.uid} level={opp.vitality} playerName={opp.name} />
           ))}
           {opponents.length === 0 && (
-            <div className="text-gold/40 font-cinzel text-xs animate-pulse">Aguardando parceiros de copo...</div>
+            <div className="flex flex-col items-center gap-4">
+              <div className="text-gold/40 font-cinzel text-xs animate-pulse">Aguardando parceiros de copo...</div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="border-gold/30 text-gold text-[10px]"
+                onClick={copyRoomLink}
+              >
+                <Share2 className="h-3 w-3 mr-2" /> COPIAR LINK PARA AMIGO
+              </Button>
+            </div>
           )}
         </div>
 
