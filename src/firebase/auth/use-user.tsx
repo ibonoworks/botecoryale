@@ -13,15 +13,20 @@ export function useUser() {
   useEffect(() => {
     if (!auth) return;
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setUser(user);
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
         setLoading(false);
       } else {
-        signInAnonymously(auth).then((cred) => {
-          setUser(cred.user);
-          setLoading(false);
-        });
+        signInAnonymously(auth)
+          .then((cred) => {
+            setUser(cred.user);
+            setLoading(false);
+          })
+          .catch((error) => {
+            console.error('Erro na autenticação anônima:', error);
+            setLoading(false);
+          });
       }
     });
 

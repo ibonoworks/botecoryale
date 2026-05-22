@@ -157,7 +157,7 @@ export const GameRoom = ({ sessionId }: GameRoomProps) => {
       toast({ title: "SAÚDE! A habilidade é executada." });
     }
     
-    // Simples lógica de troca de turno (alternando entre os 2 primeiros players para exemplo)
+    // Simples lógica de troca de turno
     const nextPlayer = session.players.find((p: any) => p.uid !== session.lastAction.playerId)?.uid || user?.uid;
 
     updateDoc(sessionRef, { 
