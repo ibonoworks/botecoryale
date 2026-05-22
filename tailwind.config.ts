@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -10,8 +11,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        body: ['Lora', 'serif'],
+        headline: ['Cinzel Decorative', 'serif'],
+        cinzel: ['Cinzel', 'serif'],
         code: ['monospace'],
       },
       colors: {
@@ -48,6 +50,9 @@ export default {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
+        terra: '#A14A2E',
+        ember: '#1A1411',
+        gold: '#C9A24D',
         chart: {
           '1': 'hsl(var(--chart-1))',
           '2': 'hsl(var(--chart-2))',
@@ -88,10 +93,15 @@ export default {
             height: '0',
           },
         },
+        'card-slam': {
+          '0%': { transform: 'scale(1.5) rotate(15deg)', opacity: '0' },
+          '100%': { transform: 'scale(1) rotate(0deg)', opacity: '1' }
+        }
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'card-slam': 'card-slam 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
       },
     },
   },

@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "boteco-bg",
+      "description": "Rustic Brazilian boteco interior with warm lighting and wooden furniture",
+      "imageUrl": "https://picsum.photos/seed/boteco/1200/800",
+      "imageHint": "rustic boteco"
+    },
+    {
+      "id": "animal-prea",
+      "description": "Brazilian Preá animal illustration in woodcut style",
+      "imageUrl": "https://picsum.photos/seed/prea/300/400",
+      "imageHint": "prea animal"
+    },
+    {
+      "id": "animal-tamandua",
+      "description": "Brazilian Tamanduá animal illustration in woodcut style",
+      "imageUrl": "https://picsum.photos/seed/tamandua/300/400",
+      "imageHint": "tamandua animal"
+    },
+    {
+      "id": "animal-quati",
+      "description": "Brazilian Quati animal illustration in woodcut style",
+      "imageUrl": "https://picsum.photos/seed/quati/300/400",
+      "imageHint": "quati animal"
+    },
+    {
+      "id": "animal-capivara",
+      "description": "Brazilian Capivara animal illustration in woodcut style",
+      "imageUrl": "https://picsum.photos/seed/capivara/300/400",
+      "imageHint": "capivara animal"
+    }
+  ]
 }
