@@ -18,13 +18,15 @@ export function useUser() {
         setUser(currentUser);
         setLoading(false);
       } else {
+        // Tenta entrar anonimamente se não houver usuário
         signInAnonymously(auth)
           .then((cred) => {
             setUser(cred.user);
             setLoading(false);
           })
           .catch((error) => {
-            console.error('Erro na autenticação anônima:', error);
+            // Se der erro de configuração, pelo menos paramos o loading
+            console.warn('Autenticação Anônima: Certifique-se de que o provedor está ativado no Console do Firebase.', error.message);
             setLoading(false);
           });
       }
